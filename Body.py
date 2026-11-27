@@ -10,3 +10,9 @@ class Body:
         self.mass = mass
         self.cap = cap
         self.temp = temp
+
+    def add_heat (self,more_heat):
+        self.more_heat = more_heat
+        delta_heat = self.more_heat/(self.mass*self.cap)
+        self.temp = self.temp + delta_heat
+        return self.temp
