@@ -6,11 +6,14 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt
 
-STYLE_SHEET_PATH = Path(__file__).parent / 'style.qss'       #חיבור הקובץ הנוכחי בתוך התיקייה הנוכחית לקובץ העיצוב הכללי שנוצר
+STYLE_SHEET_PATH = Path(__file__).parent / 'style.qss'
 
 TEMPERATURE_MIN = 0
 TEMPERATURE_MAX = 200
 FORM_LABEL_WIDTH = 105
+BODY_VISUAL_SIZE = 140
+PIPE_HEIGHT = 26
+PIPE_SIDE_ROW_HEIGHT = 36   # same height above and below the pipe keeps it centred on the bodies
 
 
 class HeatTransfer(QWidget):
@@ -21,20 +24,74 @@ class HeatTransfer(QWidget):
 
     def setupUI(self):
         self.setWindowTitle('Heat Transfer Simulation')
-        self.setMinimumSize(880, 580)
+        self.setMinimumSize(880, 640)
 
         # ---------- Title ----------
         self.title_label = QLabel('Heat Transfer Between Two Bodies')
         self.title_label.setObjectName('titleLabel')
         self.title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        # ---------- Body 1 ----------
+        # ---------- Simulation scene: Body 1 ==== pipe ==== Body 2 ----------
+        self.body_1_visual = QLabel('Body 1')
+        self.body_1_visual.setObjectName('body1Visual')
+        self.body_1_visual.setFixedSize(BODY_VISUAL_SIZE, BODY_VISUAL_SIZE)
+        self.body_1_visual.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        self.body_2_visual = QLabel('Body 2')
+        self.body_2_visual.setObjectName('body2Visual')
+        self.body_2_visual.setFixedSize(BODY_VISUAL_SIZE, BODY_VISUAL_SIZE)
+        self.body_2_visual.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        # Shows the transferred heat once the simulation logic is added
+        self.heat_flow_label = QLabel('Heat flow: 0.00 W')
+        self.heat_flow_label.setObjectName('heatFlowLabel')
+        self.heat_flow_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.heat_flow_label.setFixedHeight(PIPE_SIDE_ROW_HEIGHT)
+
+        # The pipe that connects the two bodies
+        self.heat_pipe = QFrame()
+        self.heat_pipe.setObjectName('heatPipe')
+        self.heat_pipe.setFixedHeight(PIPE_HEIGHT)
+
+        # Thermal conductance belongs to the pipe, so its input sits under it
+        self.thermal_conductance_label = QLabel('Thermal conductance:')
+        self.thermal_conductance_input = QDoubleSpinBox()
+        self.thermal_conductance_input.setRange(0.0, 10000)
+        self.thermal_conductance_input.setValue(10.0)
+        self.thermal_conductance_input.setSuffix(' W/K')
+
+        conductance_row = QHBoxLayout()
+        conductance_row.addStretch()
+        conductance_row.addWidget(self.thermal_conductance_label)
+        conductance_row.addWidget(self.thermal_conductance_input)
+        conductance_row.addStretch()
+
+        self.conductance_row_widget = QWidget()
+        self.conductance_row_widget.setObjectName('conductanceRow')
+        self.conductance_row_widget.setFixedHeight(PIPE_SIDE_ROW_HEIGHT)
+        self.conductance_row_widget.setLayout(conductance_row)
+        conductance_row.setContentsMargins(0, 0, 0, 0)
+
+        pipe_column = QVBoxLayout()
+        pipe_column.setSpacing(6)
+        pipe_column.addStretch()
+        pipe_column.addWidget(self.heat_flow_label)
+        pipe_column.addWidget(self.heat_pipe)
+        pipe_column.addWidget(self.conductance_row_widget)
+        pipe_column.addStretch()
+
+        self.simulation_scene = QFrame()
+        self.simulation_scene.setObjectName('simulationScene')
+        scene_layout = QHBoxLayout(self.simulation_scene)
+        scene_layout.setContentsMargins(30, 16, 30, 16)
+        scene_layout.setSpacing(0)   # no gap, so the pipe touches both bodies
+        scene_layout.addWidget(self.body_1_visual)
+        scene_layout.addLayout(pipe_column, stretch=1)
+        scene_layout.addWidget(self.body_2_visual)
+
+        # ---------- Body 1 controls ----------
         self.body_1_group = QGroupBox('Body 1')
         self.body_1_group.setObjectName('body1Group')
-
-        self.body_1_visual = QFrame()
-        self.body_1_visual.setObjectName('body1Visual')
-        self.body_1_visual.setFixedSize(140, 140)
 
         self.body_1_temperature_slider = QSlider(Qt.Orientation.Horizontal)
         self.body_1_temperature_slider.setRange(TEMPERATURE_MIN, TEMPERATURE_MAX)
@@ -56,24 +113,17 @@ class HeatTransfer(QWidget):
         self.body_1_heat_capacity_input.setValue(4186)
         self.body_1_heat_capacity_input.setSuffix(' J/(kg·K)')
 
-        body_1_form = QFormLayout()
+        body_1_form = QFormLayout(self.body_1_group)
         body_1_form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         body_1_form.addRow(self.create_form_label('Temperature:'), self.body_1_temperature_display)
         body_1_form.addRow(self.body_1_temperature_slider)
+        body_1_form.addRow(self.create_temperature_range_row())
         body_1_form.addRow(self.create_form_label('Mass:'), self.body_1_mass_input)
         body_1_form.addRow(self.create_form_label('Heat capacity:'), self.body_1_heat_capacity_input)
 
-        body_1_layout = QVBoxLayout(self.body_1_group)
-        body_1_layout.addWidget(self.body_1_visual, alignment=Qt.AlignmentFlag.AlignCenter)
-        body_1_layout.addLayout(body_1_form)
-
-        # ---------- Body 2 ----------
+        # ---------- Body 2 controls ----------
         self.body_2_group = QGroupBox('Body 2')
         self.body_2_group.setObjectName('body2Group')
-
-        self.body_2_visual = QFrame()
-        self.body_2_visual.setObjectName('body2Visual')
-        self.body_2_visual.setFixedSize(140, 140)
 
         self.body_2_temperature_slider = QSlider(Qt.Orientation.Horizontal)
         self.body_2_temperature_slider.setRange(TEMPERATURE_MIN, TEMPERATURE_MAX)
@@ -95,41 +145,18 @@ class HeatTransfer(QWidget):
         self.body_2_heat_capacity_input.setValue(900)
         self.body_2_heat_capacity_input.setSuffix(' J/(kg·K)')
 
-        body_2_form = QFormLayout()
+        body_2_form = QFormLayout(self.body_2_group)
         body_2_form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
         body_2_form.addRow(self.create_form_label('Temperature:'), self.body_2_temperature_display)
         body_2_form.addRow(self.body_2_temperature_slider)
+        body_2_form.addRow(self.create_temperature_range_row())
         body_2_form.addRow(self.create_form_label('Mass:'), self.body_2_mass_input)
         body_2_form.addRow(self.create_form_label('Heat capacity:'), self.body_2_heat_capacity_input)
 
-        body_2_layout = QVBoxLayout(self.body_2_group)
-        body_2_layout.addWidget(self.body_2_visual, alignment=Qt.AlignmentFlag.AlignCenter)
-        body_2_layout.addLayout(body_2_form)
-
-        # ---------- Thermal conductance (between the bodies) ----------
-        self.conductance_group = QGroupBox('Thermal conductance')
-        self.conductance_group.setObjectName('conductanceGroup')
-        self.conductance_group.setMaximumWidth(190)
-
-        self.heat_flow_arrow_label = QLabel('⇄')
-        self.heat_flow_arrow_label.setObjectName('heatFlowArrow')
-        self.heat_flow_arrow_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        self.thermal_conductance_input = QDoubleSpinBox()
-        self.thermal_conductance_input.setRange(0.0, 10000)
-        self.thermal_conductance_input.setValue(10.0)
-        self.thermal_conductance_input.setSuffix(' W/K')
-
-        conductance_layout = QVBoxLayout(self.conductance_group)
-        conductance_layout.addStretch()
-        conductance_layout.addWidget(self.heat_flow_arrow_label)
-        conductance_layout.addWidget(self.thermal_conductance_input)
-        conductance_layout.addStretch()
-
-        bodies_row = QHBoxLayout()
-        bodies_row.addWidget(self.body_1_group, stretch=3)
-        bodies_row.addWidget(self.conductance_group, stretch=1)
-        bodies_row.addWidget(self.body_2_group, stretch=3)
+        controls_row = QHBoxLayout()
+        controls_row.setSpacing(20)
+        controls_row.addWidget(self.body_1_group)
+        controls_row.addWidget(self.body_2_group)
 
         # ---------- Buttons ----------
         self.start_stop_button = QPushButton('Start')
@@ -150,14 +177,30 @@ class HeatTransfer(QWidget):
         main_layout.setContentsMargins(20, 16, 20, 16)
         main_layout.setSpacing(14)
         main_layout.addWidget(self.title_label)
-        main_layout.addLayout(bodies_row, stretch=1)
+        main_layout.addWidget(self.simulation_scene, stretch=1)
+        main_layout.addLayout(controls_row)
         main_layout.addLayout(buttons_row)
 
-    @staticmethod                     #מציין שהפונקציה שמופיעה אחכ לא תשתמש במשנה הכללי של המחלקה אך נרשם בתוכה לצורך הנוחות
+    @staticmethod
     def create_form_label(text):
         form_label = QLabel(text)
         form_label.setMinimumWidth(FORM_LABEL_WIDTH)
         return form_label
+
+    @staticmethod
+    def create_temperature_range_row():
+        # Small "0 °C ............ 200 °C" labels under a temperature slider
+        minimum_label = QLabel(f'{TEMPERATURE_MIN} °C')
+        minimum_label.setObjectName('rangeLabel')
+        maximum_label = QLabel(f'{TEMPERATURE_MAX} °C')
+        maximum_label.setObjectName('rangeLabel')
+
+        range_row = QHBoxLayout()
+        range_row.setContentsMargins(0, 0, 0, 0)
+        range_row.addWidget(minimum_label)
+        range_row.addStretch()
+        range_row.addWidget(maximum_label)
+        return range_row
 
 
 if __name__ == '__main__':
