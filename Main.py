@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from PySide6.QtWidgets import (
-    QApplication, QWidget, QLabel, QSlider, QLineEdit, QDoubleSpinBox,
+    QApplication, QWidget, QLabel, QSlider, QDoubleSpinBox, QAbstractSpinBox,
     QPushButton, QFrame, QGroupBox, QVBoxLayout, QHBoxLayout, QFormLayout,
 )
 from PySide6.QtCore import Qt
@@ -61,7 +61,7 @@ class HeatTransfer(QWidget):
         # Thermal conductance belongs to the pipe, so its input sits under it
         self.thermal_conductance_label = QLabel('Thermal conductance:')
         self.thermal_conductance_input = QDoubleSpinBox()
-        self.thermal_conductance_input.setRange(0.0, 10000)
+        self.thermal_conductance_input.setRange(0.01, 10000)
         self.thermal_conductance_input.setValue(10.0)
         self.thermal_conductance_input.setSuffix(' W/K')
 
@@ -102,8 +102,13 @@ class HeatTransfer(QWidget):
         self.body_1_temperature_slider.setRange(TEMPERATURE_MIN, TEMPERATURE_MAX)
         self.body_1_temperature_slider.setValue(150)
 
-        self.body_1_temperature_display = QLineEdit('150 °C')
+        self.body_1_temperature_display = QDoubleSpinBox()
         self.body_1_temperature_display.setReadOnly(True)
+        self.body_1_temperature_display.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)   # no up/down arrows
+        self.body_1_temperature_display.setRange(TEMPERATURE_MIN, TEMPERATURE_MAX)
+        self.body_1_temperature_display.setDecimals(1)
+        self.body_1_temperature_display.setSuffix(' °C')
+        self.body_1_temperature_display.setValue(150)
         self.body_1_temperature_display.setObjectName('temperatureDisplay')
         self.body_1_temperature_display.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
@@ -134,8 +139,13 @@ class HeatTransfer(QWidget):
         self.body_2_temperature_slider.setRange(TEMPERATURE_MIN, TEMPERATURE_MAX)
         self.body_2_temperature_slider.setValue(25)
 
-        self.body_2_temperature_display = QLineEdit('25 °C')
+        self.body_2_temperature_display = QDoubleSpinBox()
         self.body_2_temperature_display.setReadOnly(True)
+        self.body_2_temperature_display.setButtonSymbols(QAbstractSpinBox.ButtonSymbols.NoButtons)   # no up/down arrows
+        self.body_2_temperature_display.setRange(TEMPERATURE_MIN, TEMPERATURE_MAX)
+        self.body_2_temperature_display.setDecimals(1)
+        self.body_2_temperature_display.setSuffix(' °C')
+        self.body_2_temperature_display.setValue(25)
         self.body_2_temperature_display.setObjectName('temperatureDisplay')
         self.body_2_temperature_display.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
@@ -202,16 +212,17 @@ class HeatTransfer(QWidget):
     #פונקציות לפתיחת וסגירת הגרף
     def show_clicked(self):
         self.graph_window.show()
-
     def hide_clicked(self):
         self.graph_window.hide()
-    #פונציה מובנית של פיי-סייד 6 שסוגרת את כלל החלון גרף כשהחלון הראשי נסגר
-    def closeEvent(self, event):
-        self.graph_window.close()
 
     def open_about(self):
         self.about_window.show()
 
+    #פונקציה מובנית של פיי-סייד 6 שסוגרת את כלל החלונות המשניים כשהחלון הראשי נסגר
+    def closeEvent(self, event):
+        self.graph_window.close()
+        self.about_window.close()
+    
     @staticmethod                     #מציין שהפונקציה שמופיעה אחכ לא תשתמש במשנה הכללי של המחלקה אך נרשם בתוכה לצורך הנוחות
     def create_form_label(text):
         form_label = QLabel(text)

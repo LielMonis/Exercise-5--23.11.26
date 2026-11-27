@@ -138,7 +138,15 @@ QLineEdit:focus, QDoubleSpinBox:focus {
     border: 1px solid #2e86de;
 }
 
-QLineEdit#temperatureDisplay {
+/* The hidden arrow areas must get zero width, otherwise they squeeze the number out of view */
+QDoubleSpinBox#temperatureDisplay::up-button,
+QDoubleSpinBox#temperatureDisplay::down-button {
+    subcontrol-origin: border;
+    width: 0px;
+    border: none;
+}
+
+QDoubleSpinBox#temperatureDisplay {
     background-color: #eef1f6;
     font-weight: bold;
     min-width: 80px;
