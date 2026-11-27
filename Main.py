@@ -101,6 +101,7 @@ class HeatTransfer(QWidget):
         self.body_1_temperature_slider = QSlider(Qt.Orientation.Horizontal)
         self.body_1_temperature_slider.setRange(TEMPERATURE_MIN, TEMPERATURE_MAX)
         self.body_1_temperature_slider.setValue(150)
+        self.body_1_temperature_slider.valueChanged.connect(lambda: self.slider_method(1))
 
         self.body_1_temperature_display = QDoubleSpinBox()
         self.body_1_temperature_display.setReadOnly(True)
@@ -138,6 +139,7 @@ class HeatTransfer(QWidget):
         self.body_2_temperature_slider = QSlider(Qt.Orientation.Horizontal)
         self.body_2_temperature_slider.setRange(TEMPERATURE_MIN, TEMPERATURE_MAX)
         self.body_2_temperature_slider.setValue(25)
+        self.body_2_temperature_slider.valueChanged.connect(lambda: self.slider_method(2))
 
         self.body_2_temperature_display = QDoubleSpinBox()
         self.body_2_temperature_display.setReadOnly(True)
@@ -222,6 +224,23 @@ class HeatTransfer(QWidget):
     def closeEvent(self, event):
         self.graph_window.close()
         self.about_window.close()
+
+
+    def slider_method (self,i):
+        if i == 1:
+            value = self.body_1_temperature_slider.value()
+            self.body_1_temperature_display.setValue(value)
+        else:
+            value = self.body_2_temperature_slider.value()
+            self.body_2_temperature_display.setValue(value)
+        #self.label.setStyleSheet(f"background : rgb(0,{value},0)")
+
+
+
+
+
+
+
     
     @staticmethod                     #מציין שהפונקציה שמופיעה אחכ לא תשתמש במשנה הכללי של המחלקה אך נרשם בתוכה לצורך הנוחות
     def create_form_label(text):
