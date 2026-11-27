@@ -20,15 +20,17 @@ QGroupBox {
     background-color: #ffffff;
     border: 1px solid #d5dbe6;
     border-radius: 10px;
-    margin-top: 14px;
-    padding: 18px 12px 12px 12px;
+    margin-top: 26px;          /* room above the border for the title */
+    padding: 14px 12px 12px 12px;
     font-weight: bold;
 }
 
+/* The title sits in the margin area, fully above the border line */
 QGroupBox::title {
     subcontrol-origin: margin;
     subcontrol-position: top left;
-    left: 14px;
+    left: 6px;
+    top: 2px;
     padding: 0 6px;
     background-color: transparent;
 }
@@ -99,7 +101,11 @@ QLabel#heatFlowLabel {
 }
 
 /* ---------- Sliders ---------- */
-QSlider { background: transparent; }
+/* min-height leaves room for the whole handle (18px) so it isn't cut at the top/bottom */
+QSlider {
+    background: transparent;
+    min-height: 26px;
+}
 
 QSlider::groove:horizontal {
     height: 6px;
