@@ -16,11 +16,11 @@ class GraphWindow(QWidget):
 
     def __init__(self, main_window):
         super().__init__()
-        self.main_window = main_window   # the HeatTransfer window from Main.py
+        self.main_window = main_window   # הפניה לקובץ הראשי לקריאה ושימוש במידע שבו
         self.setupUI()
 
     def setupUI(self):
-        self.setWindowTitle('Heat Transfer - Graphs')
+        self.setWindowTitle('Heat Transfer- Graphs')
         self.setMinimumSize(760, 560)
 
         # ---------- Title ----------
