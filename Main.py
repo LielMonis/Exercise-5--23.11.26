@@ -18,6 +18,12 @@ BODY_VISUAL_SIZE = 140
 PIPE_HEIGHT = 26
 PIPE_SIDE_ROW_HEIGHT = 36   # same height above and below the pipe keeps it centred on the bodies
 
+# ---------- Body circle colours ----------
+BODY_RED_MIN = 0            # red value 0-255
+BODY_RED_MAX = 255          # red value 0-255
+BODY_HIGHLIGHT_AMOUNT = 0.4 # 0 = flat colour, 1 = white shine in the middle of the circle
+BODY_BORDER_DARKNESS = 0.7  # border colour = circle colour * this (smaller = darker border)
+
 
 class HeatTransfer(QWidget):
 
@@ -211,6 +217,10 @@ class HeatTransfer(QWidget):
         #חיבור לחצן האודות
         self.about_button.clicked.connect(self.open_about)
 
+        # Colour the circles by their starting temperatures
+        self.slider_method(1)
+        self.slider_method(2)
+
     #פונקציות לפתיחת וסגירת הגרף
     def show_clicked(self):
         self.graph_window.show()
@@ -225,15 +235,45 @@ class HeatTransfer(QWidget):
         self.graph_window.close()
         self.about_window.close()
 
-
     def slider_method (self,i):
         if i == 1:
             value = self.body_1_temperature_slider.value()
             self.body_1_temperature_display.setValue(value)
+            self.update_body_color(self.body_1_visual, value)
         else:
             value = self.body_2_temperature_slider.value()
             self.body_2_temperature_display.setValue(value)
+            self.update_body_color(self.body_2_visual, value)
+        self.update_pipe_color()
         #self.label.setStyleSheet(f"background : rgb(0,{value},0)")
+
+    #משנה אך ורק את רכיב הצבע האדום בטווח הצבעים ולמען העיצוב משחק מעט עם הגבולות והגוונים (rgb(red, 0, 0))
+    def update_body_color(self, body_visual, temperature):
+        red = (temperature/200)*255
+        # Lighter shine in the middle and a darker border, so it looks round and not flat
+        highlight_red = int(red + (255 - red) * BODY_HIGHLIGHT_AMOUNT)
+        highlight_other = int(255 * BODY_HIGHLIGHT_AMOUNT)
+        border_red = int(red * BODY_BORDER_DARKNESS)
+        body_visual.setStyleSheet(f"""
+            background-color: qradialgradient(cx:0.5, cy:0.5, radius:0.7, fx:0.4, fy:0.4,
+                stop:0 rgb({highlight_red}, {highlight_other}, {highlight_other}),
+                stop:1 rgb({red}, 0, 0));
+            border: 2px solid rgb({border_red}, 0, 0);
+        """)
+
+    # Colours the pipe from Body 1's colour (left) to Body 2's colour (right).
+    # Same temperatures -> one even colour = no heat flowing.
+    def update_pipe_color(self):
+        body_1_red = (self.body_1_temperature_display.value() / TEMPERATURE_MAX) * 255
+        body_2_red = (self.body_2_temperature_display.value() / TEMPERATURE_MAX) * 255
+
+        self.heat_pipe.setStyleSheet(f"""
+            background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+                stop:0 rgb({body_1_red}, 0, 0),
+                stop:1 rgb({body_2_red}, 0, 0));
+            border-top: 3px solid #b8bfcc;      /* light top edge  -> looks round */
+            border-bottom: 3px solid #3d4455;   /* dark bottom edge */
+        """)
 
 
 
