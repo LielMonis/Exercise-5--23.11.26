@@ -1,18 +1,23 @@
 class Body:
 
-    def __init__ (self, mass , cap , temp):
-        if self.mass <= 0:                                                       #תנאי שמוודא שמהסה שמוזנת אכן גדולה מאפס
+    def __init__ (self, mass , heat_capacity , temperature):
+        if mass <= 0:                                                            #תנאי שמוודא שמהסה שמוזנת אכן גדולה מאפס
             raise ValueError('The mass must be bigger then 0. Type fix one.')    #במידה ומתקיים, מוחזר מסר למשתמש שיזין ערך תקין
-        if self.cap <= 0:
+        if heat_capacity <= 0:
             raise ValueError('The heat capacity must be bigger then 0. Type fix one.')
-        if self.temp < 0:
+        if temperature < 0:
             raise ValueError('The temperature must be 0 or more. Type fix one.')
         self.mass = mass
-        self.cap = cap
-        self.temp = temp
+        self.heat_capacity = heat_capacity
+        self.temperature = temperature
 
     def add_heat (self,more_heat):
         self.more_heat = more_heat
-        delta_heat = self.more_heat/(self.mass*self.cap)
-        self.temp = self.temp + delta_heat
+        delta_heat = self.more_heat/(self.mass*self.heat_capacity)
+        self.temperature = self.temperature + delta_heat
         return self.temp
+
+if __name__ == '__main__':
+    body_1 = Body(100,0.15,200)
+    print(body_1.add_heat(20))
+    print(body_1.add_heat(-40))
