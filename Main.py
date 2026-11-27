@@ -8,6 +8,7 @@ from PySide6.QtCore import Qt, QTimer
 
 from GraphWindow import GraphWindow
 from About import About_window
+from Body import Body
 
 STYLE_SHEET_PATH = Path(__file__).parent / 'style.qss'        # חיבור הקובץ הנוכחי בתוך התיקייה הנוכחית לקובץ העיצוב הכללי שנוצר
 
@@ -24,6 +25,9 @@ BODY_RED_MAX = 255          # red value 0-255
 BODY_HIGHLIGHT_AMOUNT = 0.4 # 0 = flat colour, 1 = white shine in the middle of the circle
 BODY_BORDER_DARKNESS = 0.7  # border colour = circle colour * this (smaller = darker border)
 
+#לצורך הנוחות וייעול התהליך, שניית סימולציה בכל צעד אך ישנם 20 צעדים בכל שנייה אמיתית
+TIMER_INTERVAL_MS = 50   # כל כמה אלפיות שנייה רץ טיק
+TIME_STEP = 1.0          # Δt: כמה שניות סימולציה עוברות בכל טיק
 
 class HeatTransfer(QWidget):
 
@@ -32,8 +36,11 @@ class HeatTransfer(QWidget):
         self.graph_window = GraphWindow(self)
         self.about_window = About_window()
 
-        self.counter = 0
-
+        self.simulation_time = 0.0
+        self.time_history = []
+        self.body_1_temp_history = []
+        self.body_2_temp_history = []
+        
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.timer_method)
 
@@ -41,7 +48,7 @@ class HeatTransfer(QWidget):
         self.spin_box.setRange(0, 10000)
         self.spin_box.setReadOnly(True)
         self.spin_box.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
-        self.spin_box.setObjectName('timerDisplay')   # light grey look comes from style.qss (#timerDisplay)
+        self.spin_box.setObjectName('timerDisplay')
 
         self.setupUI()
 
@@ -277,11 +284,24 @@ class HeatTransfer(QWidget):
             self.body_2_temperature_display.setValue(value)
             self.update_body_color(self.body_2_visual, value)
         self.update_pipe_color()
-        #self.label.setStyleSheet(f"background : rgb(0,{value},0)")
+
+    def show_temperature(self, i, temperature):
+        if i == 1:
+            slider = self.body_1_temperature_slider
+            display = self.body_1_temperature_display
+            visual = self.body_1_visual
+        else:
+            slider = self.body_2_temperature_slider
+            display = self.body_2_temperature_display
+            visual = self.body_2_visual
+        slider.setValue(round(temperature))
+        display.setValue(temperature)
+        self.update_body_color(visual, temperature)
+        self.update_pipe_color()
 
     #משנה אך ורק את רכיב הצבע האדום בטווח הצבעים ולמען העיצוב משחק מעט עם הגבולות והגוונים (rgb(red, 0, 0))
     def update_body_color(self, body_visual, temperature):
-        red = (temperature/200)*255
+        red = int((temperature/200)*255)
         # Lighter shine in the middle and a darker border, so it looks round and not flat
         highlight_red = int(red + (255 - red) * BODY_HIGHLIGHT_AMOUNT)
         highlight_other = int(255 * BODY_HIGHLIGHT_AMOUNT)
@@ -307,19 +327,46 @@ class HeatTransfer(QWidget):
             border-bottom: 3px solid #3d4455;   /* dark bottom edge */
         """)
 
-    # def start_stop_method_button(self):
-    
     def start_stop_method_button(self, checked: bool):
         self.start_stop_button.setText("Stop" if checked else "Start")
         if checked:
-            self.timer.start(1000)
+            # משיכת הערכים המוזנים
+            self.body_1 = Body(self.body_1_mass_input.value(),
+                               self.body_1_heat_capacity_input.value(),
+                               self.body_1_temperature_display.value())
+            self.body_2 = Body(self.body_2_mass_input.value(),
+                               self.body_2_heat_capacity_input.value(),
+                               self.body_2_temperature_display.value())
+            # איפוס הזמן והרשימות כדי שלא יישארו נתונים מהניסוי האחרון
+            self.simulation_time = 0.0
+            self.time_history = [0.0]           #לצורך התחלת הגרף ב-0
+            self.body1_temp_history = [self.body_1.temperature]
+            self.body2_temp_history = [self.body_2.temperature]
+            self.spin_box.setValue(0)
+            self.timer.start(TIMER_INTERVAL_MS)
         else:
             self.timer.stop()
-    
-    def timer_method (self):
-            self.counter += 1
-            self.spin_box.setValue(self.counter)
 
+    def timer_method(self):
+        heat_current_1 = self.calc_method()
+        self.simulation_time += TIME_STEP
+        self.time_history.append(self.simulation_time)
+        self.body1_temp_history.append(self.body_1.temperature)
+        self.body2_temp_history.append(self.body_2.temperature)
+        self.spin_box.setValue(int(self.simulation_time))
+        self.heat_flow_label.setText(f'Heat flow: {abs(heat_current_1):.2f} W')
+        self.show_temperature(1, self.body_1.temperature)
+        self.show_temperature(2, self.body_2.temperature)
+
+    def calc_method(self):
+        conductance = self.thermal_conductance_input.value()
+        heat_current_1 = conductance * (self.body_2.temperature - self.body_1.temperature)
+        heat_current_2 = conductance * (self.body_1.temperature - self.body_2.temperature)
+        delta_heat_1 = heat_current_1 * TIME_STEP
+        delta_heat_2 = heat_current_2 * TIME_STEP   
+        self.body_1.add_heat(delta_heat_1)
+        self.body_2.add_heat(delta_heat_2)
+        return heat_current_1
 
 
 
