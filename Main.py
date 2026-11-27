@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt
 
-STYLE_SHEET_PATH = Path(__file__).parent / 'style.qss'
+STYLE_SHEET_PATH = Path(__file__).parent / 'style.qss'       #חיבור הקובץ הנוכחי בתוך התיקייה הנוכחית לקובץ העיצוב הכללי שנוצר
 
 TEMPERATURE_MIN = 0
 TEMPERATURE_MAX = 200
@@ -181,7 +181,7 @@ class HeatTransfer(QWidget):
         main_layout.addLayout(controls_row)
         main_layout.addLayout(buttons_row)
 
-    @staticmethod
+    @staticmethod                     #מציין שהפונקציה שמופיעה אחכ לא תשתמש במשנה הכללי של המחלקה אך נרשם בתוכה לצורך הנוחות
     def create_form_label(text):
         form_label = QLabel(text)
         form_label.setMinimumWidth(FORM_LABEL_WIDTH)

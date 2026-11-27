@@ -1,0 +1,99 @@
+from PySide6.QtWidgets import (
+    QApplication, QWidget, QLabel, QComboBox, QPushButton, QFrame,
+    QVBoxLayout, QHBoxLayout,
+)
+from PySide6.QtCore import Qt
+
+from matplotlib.figure import Figure
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
+
+PLOT_BACKGROUND_COLOR = '#ffffff'
+PLOT_TEXT_COLOR = '#1f2a44'
+PLOT_GRID_COLOR = '#d5dbe6'
+
+
+class GraphWindow(QWidget):
+
+    def __init__(self, main_window):
+        super().__init__()
+        self.main_window = main_window   # the HeatTransfer window from Main.py
+        self.setupUI()
+
+    def setupUI(self):
+        self.setWindowTitle('Heat Transfer - Graphs')
+        self.setMinimumSize(760, 560)
+
+        # ---------- Title ----------
+        self.title_label = QLabel('Temperature Graphs')
+        self.title_label.setObjectName('titleLabel')
+        self.title_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        # ---------- Controls row: body choice + buttons ----------
+        self.body_choice_label = QLabel('Body to plot:')
+
+        self.body_choice_combo_box = QComboBox()
+        self.body_choice_combo_box.addItems(['Body 1', 'Body 2', 'Both bodies'])
+        self.body_choice_combo_box.setMinimumWidth(150)
+
+        self.plot_button = QPushButton('Plot')
+        self.plot_button.setObjectName('plotButton')
+
+        self.clear_button = QPushButton('Clear')
+
+        self.export_csv_button = QPushButton('Export to CSV')
+
+        controls_row = QHBoxLayout()
+        controls_row.setSpacing(10)
+        controls_row.addWidget(self.body_choice_label)
+        controls_row.addWidget(self.body_choice_combo_box)
+        controls_row.addWidget(self.plot_button)
+        controls_row.addWidget(self.clear_button)
+        controls_row.addStretch()
+        controls_row.addWidget(self.export_csv_button)
+
+        # ---------- Plot area (empty matplotlib figure) ----------
+        self.plot_figure = Figure(facecolor=PLOT_BACKGROUND_COLOR, layout='tight')
+        self.plot_canvas = FigureCanvasQTAgg(self.plot_figure)
+        self.plot_axes = self.plot_figure.add_subplot()
+        self.setup_empty_axes()
+
+        # Matplotlib's own zoom / pan / save toolbar
+        self.plot_toolbar = NavigationToolbar2QT(self.plot_canvas, self)
+        self.plot_toolbar.setObjectName('plotToolbar')
+
+        self.plot_frame = QFrame()
+        self.plot_frame.setObjectName('plotFrame')
+        plot_frame_layout = QVBoxLayout(self.plot_frame)
+        plot_frame_layout.setContentsMargins(10, 6, 10, 10)
+        plot_frame_layout.addWidget(self.plot_toolbar)
+        plot_frame_layout.addWidget(self.plot_canvas, stretch=1)
+
+        # ---------- Main layout ----------
+        main_layout = QVBoxLayout(self)
+        main_layout.setContentsMargins(20, 16, 20, 16)
+        main_layout.setSpacing(14)
+        main_layout.addWidget(self.title_label)
+        main_layout.addLayout(controls_row)
+        main_layout.addWidget(self.plot_frame, stretch=1)
+
+    def setup_empty_axes(self):
+        # Axis titles and look only - no data is drawn here
+        self.plot_axes.set_facecolor(PLOT_BACKGROUND_COLOR)
+        self.plot_axes.set_title('Body temperature over time', color=PLOT_TEXT_COLOR)
+        self.plot_axes.set_xlabel('Time (s)', color=PLOT_TEXT_COLOR)
+        self.plot_axes.set_ylabel('Temperature (°C)', color=PLOT_TEXT_COLOR)
+        self.plot_axes.tick_params(colors=PLOT_TEXT_COLOR)
+        self.plot_axes.grid(True, color=PLOT_GRID_COLOR)
+        for spine in self.plot_axes.spines.values():
+            spine.set_color(PLOT_GRID_COLOR)
+
+
+if __name__ == '__main__':
+    from Main import HeatTransfer, STYLE_SHEET_PATH
+
+    app = QApplication()
+    app.setStyleSheet(STYLE_SHEET_PATH.read_text(encoding='utf-8'))
+    heat_transfer_window = HeatTransfer()   # created only so the graph window has its reference
+    graph_window = GraphWindow(heat_transfer_window)
+    graph_window.show()
+    app.exec()
