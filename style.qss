@@ -61,7 +61,9 @@ QFrame#simulationScene {
 
 QLabel#heatFlowLabel,
 QWidget#conductanceRow,
-QWidget#conductanceRow QLabel {
+QWidget#conductanceRow QLabel,
+QWidget#timerRow,
+QWidget#timerRow QLabel {
     background-color: transparent;
 }
 
@@ -140,7 +142,9 @@ QLineEdit:focus, QDoubleSpinBox:focus {
 
 /* The hidden arrow areas must get zero width, otherwise they squeeze the number out of view */
 QDoubleSpinBox#temperatureDisplay::up-button,
-QDoubleSpinBox#temperatureDisplay::down-button {
+QDoubleSpinBox#temperatureDisplay::down-button,
+QSpinBox#timerDisplay::up-button,
+QSpinBox#timerDisplay::down-button {
     subcontrol-origin: border;
     width: 0px;
     border: none;
@@ -150,6 +154,16 @@ QDoubleSpinBox#temperatureDisplay {
     background-color: #eef1f6;
     font-weight: bold;
     min-width: 80px;
+}
+
+/* Timer display under the pipe (light grey, like the temperature boxes) */
+QSpinBox#timerDisplay {
+    background-color: #eef1f6;
+    border: 1px solid #c3cad8;
+    border-radius: 6px;
+    padding: 4px 8px;
+    min-height: 22px;
+    font-weight: bold;
 }
 
 /* ---------- Buttons ---------- */

@@ -2,9 +2,9 @@ from pathlib import Path
 
 from PySide6.QtWidgets import (
     QApplication, QWidget, QLabel, QSlider, QDoubleSpinBox, QAbstractSpinBox,
-    QPushButton, QFrame, QGroupBox, QVBoxLayout, QHBoxLayout, QFormLayout,
+    QPushButton, QFrame, QGroupBox, QVBoxLayout, QHBoxLayout, QFormLayout, QSpinBox
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 
 from GraphWindow import GraphWindow
 from About import About_window
@@ -31,6 +31,18 @@ class HeatTransfer(QWidget):
         super().__init__()
         self.graph_window = GraphWindow(self)
         self.about_window = About_window()
+
+        self.counter = 0
+
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self.timer_method)
+
+        self.spin_box = QSpinBox()
+        self.spin_box.setRange(0, 10000)
+        self.spin_box.setReadOnly(True)
+        self.spin_box.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
+        self.spin_box.setObjectName('timerDisplay')   # light grey look comes from style.qss (#timerDisplay)
+
         self.setupUI()
 
     def setupUI(self):
@@ -83,12 +95,31 @@ class HeatTransfer(QWidget):
         self.conductance_row_widget.setLayout(conductance_row)
         conductance_row.setContentsMargins(0, 0, 0, 0)
 
+        self.timer_label = QLabel('Time:')
+        self.spin_box.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.spin_box.setMinimumWidth(90)
+        self.spin_box.setSuffix(' s')   # the timer ticks every 1000 ms, so the counter is in seconds
+
+        timer_row = QHBoxLayout()
+        timer_row.setContentsMargins(0, 0, 0, 0)
+        timer_row.addStretch()
+        timer_row.addWidget(self.timer_label)
+        timer_row.addWidget(self.spin_box)
+        timer_row.addStretch()
+
+        self.timer_row_widget = QWidget()
+        self.timer_row_widget.setObjectName('timerRow')
+        self.timer_row_widget.setFixedHeight(PIPE_SIDE_ROW_HEIGHT)
+        self.timer_row_widget.setLayout(timer_row)
+
         pipe_column = QVBoxLayout()
         pipe_column.setSpacing(6)
         pipe_column.addStretch()
+        pipe_column.addSpacing(PIPE_SIDE_ROW_HEIGHT + 6)   # empty space on top = same height as the timer row, keeps the pipe centred on the bodies
         pipe_column.addWidget(self.heat_flow_label)
         pipe_column.addWidget(self.heat_pipe)
         pipe_column.addWidget(self.conductance_row_widget)
+        pipe_column.addWidget(self.timer_row_widget)
         pipe_column.addStretch()
 
         self.simulation_scene = QFrame()
@@ -185,6 +216,7 @@ class HeatTransfer(QWidget):
         self.start_stop_button = QPushButton('Start')
         self.start_stop_button.setObjectName('startStopButton')
         self.start_stop_button.setCheckable(True)
+        self.start_stop_button.toggled.connect(self.start_stop_method_button)
 
         self.open_graphs_button = QPushButton('Open Graphs')
         self.open_graphs_button.setObjectName('openGraphsButton')
@@ -275,6 +307,18 @@ class HeatTransfer(QWidget):
             border-bottom: 3px solid #3d4455;   /* dark bottom edge */
         """)
 
+    # def start_stop_method_button(self):
+    
+    def start_stop_method_button(self, checked: bool):
+        self.start_stop_button.setText("Stop" if checked else "Start")
+        if checked:
+            self.timer.start(1000)
+        else:
+            self.timer.stop()
+    
+    def timer_method (self):
+            self.counter += 1
+            self.spin_box.setValue(self.counter)
 
 
 
