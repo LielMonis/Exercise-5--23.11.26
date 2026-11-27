@@ -1,0 +1,135 @@
+/* ===== Heat Transfer Simulation - style sheet ===== */
+
+QWidget {
+    background-color: #f4f6fa;
+    color: #1f2a44;
+    font-family: "Segoe UI";
+    font-size: 14px;
+}
+
+/* ---------- Title ---------- */
+QLabel#titleLabel {
+    font-size: 24px;
+    font-weight: bold;
+    color: #1f2a44;
+    padding: 6px;
+}
+
+/* ---------- Group boxes (body panels) ---------- */
+QGroupBox {
+    background-color: #ffffff;
+    border: 1px solid #d5dbe6;
+    border-radius: 10px;
+    margin-top: 14px;
+    padding: 18px 12px 12px 12px;
+    font-weight: bold;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 14px;
+    padding: 0 6px;
+    background-color: transparent;
+}
+
+QGroupBox#body1Group { border: 2px solid #e4572e; }
+QGroupBox#body1Group::title { color: #c0392b; }
+
+QGroupBox#body2Group { border: 2px solid #2e86de; }
+QGroupBox#body2Group::title { color: #1b5fa8; }
+
+QGroupBox#conductanceGroup::title { color: #5a6378; }
+
+/* Children of group boxes share the white panel background */
+QGroupBox QLabel {
+    background-color: transparent;
+    font-weight: normal;
+}
+
+/* ---------- Body visuals ---------- */
+QFrame#body1Visual {
+    background-color: qradialgradient(cx:0.5, cy:0.5, radius:0.7, fx:0.4, fy:0.4,
+                                      stop:0 #ff9f6b, stop:1 #e4572e);
+    border: 2px solid #b83a1b;
+    border-radius: 70px;   /* half of the 140px minimum size -> circle */
+}
+
+QFrame#body2Visual {
+    background-color: qradialgradient(cx:0.5, cy:0.5, radius:0.7, fx:0.4, fy:0.4,
+                                      stop:0 #8cc7ff, stop:1 #2e86de);
+    border: 2px solid #1b5fa8;
+    border-radius: 70px;
+}
+
+QLabel#heatFlowArrow {
+    font-size: 36px;
+    color: #8a93a6;
+}
+
+/* ---------- Sliders ---------- */
+QSlider { background: transparent; }
+
+QSlider::groove:horizontal {
+    height: 6px;
+    border-radius: 3px;
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0,
+                                stop:0 #2e86de, stop:1 #e4572e);
+}
+
+QSlider::handle:horizontal {
+    background: #ffffff;
+    border: 2px solid #1f2a44;
+    width: 14px;
+    margin: -6px 0;
+    border-radius: 9px;
+}
+
+QSlider::handle:horizontal:hover { background: #e8ecf4; }
+
+/* ---------- Inputs ---------- */
+QLineEdit, QDoubleSpinBox {
+    background-color: #ffffff;
+    border: 1px solid #c3cad8;
+    border-radius: 6px;
+    padding: 4px 8px;
+    min-height: 22px;
+    font-weight: normal;
+}
+
+QLineEdit:focus, QDoubleSpinBox:focus {
+    border: 1px solid #2e86de;
+}
+
+QLineEdit#temperatureDisplay {
+    background-color: #eef1f6;
+    font-weight: bold;
+    min-width: 80px;
+}
+
+/* ---------- Buttons ---------- */
+QPushButton {
+    background-color: #ffffff;
+    border: 1px solid #c3cad8;
+    border-radius: 8px;
+    padding: 8px 22px;
+    font-weight: bold;
+}
+
+QPushButton:hover   { background-color: #e8ecf4; }
+QPushButton:pressed { background-color: #d5dbe6; }
+
+QPushButton#startStopButton {
+    background-color: #27ae60;
+    border: none;
+    color: #ffffff;
+    min-width: 110px;
+}
+
+QPushButton#startStopButton:hover { background-color: #219150; }
+
+QPushButton#startStopButton:checked {
+    background-color: #c0392b;
+}
+
+QPushButton#startStopButton:checked:hover { background-color: #a93226; }
