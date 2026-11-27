@@ -5,8 +5,9 @@ from PySide6.QtWidgets import (
     QPushButton, QFrame, QGroupBox, QVBoxLayout, QHBoxLayout, QFormLayout,
 )
 from PySide6.QtCore import Qt
+from GraphWindow import GraphWindow
 
-STYLE_SHEET_PATH = Path(__file__).parent / 'style.qss'       #חיבור הקובץ הנוכחי בתוך התיקייה הנוכחית לקובץ העיצוב הכללי שנוצר
+STYLE_SHEET_PATH = Path(__file__).parent / 'style.qss'        # חיבור הקובץ הנוכחי בתוך התיקייה הנוכחית לקובץ העיצוב הכללי שנוצר
 
 TEMPERATURE_MIN = 0
 TEMPERATURE_MAX = 200
@@ -20,6 +21,7 @@ class HeatTransfer(QWidget):
 
     def __init__(self):
         super().__init__()
+        self.graph_window = GraphWindow(self)
         self.setupUI()
 
     def setupUI(self):
@@ -163,13 +165,19 @@ class HeatTransfer(QWidget):
         self.start_stop_button.setObjectName('startStopButton')
         self.start_stop_button.setCheckable(True)
 
-        self.graphs_button = QPushButton('Graphs')
+        self.open_graphs_button = QPushButton('Open Graphs')
+        self.open_graphs_button.setObjectName('openGraphsButton')
+
+        self.close_graphs_button = QPushButton('Close Graphs')
+        self.close_graphs_button.setObjectName('closeGraphsButton')
+
         self.about_button = QPushButton('About')
 
         buttons_row = QHBoxLayout()
         buttons_row.addWidget(self.start_stop_button)
         buttons_row.addStretch()
-        buttons_row.addWidget(self.graphs_button)
+        buttons_row.addWidget(self.open_graphs_button)
+        buttons_row.addWidget(self.close_graphs_button)
         buttons_row.addWidget(self.about_button)
 
         # ---------- Main layout ----------
@@ -180,6 +188,20 @@ class HeatTransfer(QWidget):
         main_layout.addWidget(self.simulation_scene, stretch=1)
         main_layout.addLayout(controls_row)
         main_layout.addLayout(buttons_row)
+
+        #חיבור הלחצנים לפתיחת וסגירת הגרף
+        self.open_graphs_button.clicked.connect(self.show_clicked)
+        self.close_graphs_button.clicked.connect(self.hide_clicked)
+
+    #פונקציות לפתיחת וסגירת הגרף
+    def show_clicked(self):
+        self.graph_window.show()
+
+    def hide_clicked(self):
+        self.graph_window.hide()
+    #פונציה מובנית של פיי-סייד 6 שסוגרת את כלל החלון גרף כשהחלון הראשי נסגר
+    def closeEvent(self, event):
+        self.graph_window.close()
 
     @staticmethod                     #מציין שהפונקציה שמופיעה אחכ לא תשתמש במשנה הכללי של המחלקה אך נרשם בתוכה לצורך הנוחות
     def create_form_label(text):

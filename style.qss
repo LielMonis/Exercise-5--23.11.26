@@ -165,6 +165,25 @@ QPushButton#startStopButton:checked {
 
 QPushButton#startStopButton:checked:hover { background-color: #a93226; }
 
+/* ---------- Open / Close graphs buttons ---------- */
+QPushButton#openGraphsButton {
+    background-color: #b8e6c1;   /* light green */
+    border: 1px solid #8fd19e;
+    color: #1e5631;
+}
+
+QPushButton#openGraphsButton:hover   { background-color: #a3dcb0; }
+QPushButton#openGraphsButton:pressed { background-color: #8fd19e; }
+
+QPushButton#closeGraphsButton {
+    background-color: #f8c4c0;   /* light red */
+    border: 1px solid #f0a19b;
+    color: #7b241c;
+}
+
+QPushButton#closeGraphsButton:hover   { background-color: #f4b0aa; }
+QPushButton#closeGraphsButton:pressed { background-color: #f0a19b; }
+
 /* ===== Graph window ===== */
 
 /* ---------- Combo box ---------- */
