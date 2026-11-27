@@ -68,6 +68,14 @@ class GraphWindow(QWidget):
         plot_frame_layout.addWidget(self.plot_toolbar)
         plot_frame_layout.addWidget(self.plot_canvas, stretch=1)
 
+        # ---------- Bottom row: close button ----------
+        self.close_graphs_button = QPushButton('Close Graphs')
+        self.close_graphs_button.setObjectName('closeGraphsButton')   # same light red style as in the main window
+
+        bottom_row = QHBoxLayout()
+        bottom_row.addStretch()
+        bottom_row.addWidget(self.close_graphs_button)
+
         # ---------- Main layout ----------
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(20, 16, 20, 16)
@@ -75,6 +83,15 @@ class GraphWindow(QWidget):
         main_layout.addWidget(self.title_label)
         main_layout.addLayout(controls_row)
         main_layout.addWidget(self.plot_frame, stretch=1)
+        main_layout.addLayout(bottom_row)
+
+        # Connect the close button
+        self.close_graphs_button.clicked.connect(self.hide_clicked)
+
+    # Hides the graph window (like the Close Graphs button in the main window),
+    # so "Open Graphs" can show it again with the graph still on it
+    def hide_clicked(self):
+        self.hide()
 
     def setup_empty_axes(self):
         # Axis titles and look only - no data is drawn here
