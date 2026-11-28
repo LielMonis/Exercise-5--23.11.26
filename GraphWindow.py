@@ -112,6 +112,46 @@ class GraphWindow(QWidget):
         for spine in self.plot_axes.spines.values():
             spine.set_color(PLOT_GRID_COLOR)
 
+    def plot_graph(self):
+        times = self.main_window.time_history                #משיכת הנתונים אודות הזמן מהחלון הראשי
+        if len(times) == 0:                                  #מכסה מצב בו התבקש לייצר גרף אך טרם בוצעה סימולציה
+            self.message_label.setText('Run a simulation first')
+            return
+        choice = self.body_choice_combo_box.currentText()
+        if choice == 'Body 1' or choice == 'Both bodies':
+            self.plot_axes.plot(times, self.main_window.body1_temp_history, label='Body 1')
+        if choice == 'Body 2' or choice == 'Both bodies':
+            self.plot_axes.plot(times, self.main_window.body2_temp_history, label='Body 2')
+        self.plot_axes.legend()                              #מקרא עם שם הגוף לכל קו
+        self.canvas_update()
+        self.message_label.setText('')                       #מוחק את ההערה במידה וקיימת
+
+    def clear_graph(self):
+        self.plot_axes.clear()
+        self.setup_empty_axes()                              #מחזיר את הכותרות, הצירים והרשת
+        self.canvas_update()
+        self.message_label.setText('')
+
+    def export_csv(self):
+        times = self.main_window.time_history           #שלוש שורות אלה מושכות את הנתונים מהקובץ הראשי ושומרות אותן כמשתנים מקומיים
+        temps_1 = self.main_window.body1_temp_history
+        temps_2 = self.main_window.body2_temp_history
+        if len(times) == 0:
+            self.message_label.setText('Run a simulation first')
+            return
+        try:                        #במידה והקובץ פתוח במחשב, במקום לקרוס הקוד ימשיך לשורת ההודעת שגיאה
+            with open(CSV_FILE_PATH, 'w') as f:
+                f.write('Time [s],Body 1 temperature [C],Body 2 temperature [C]\n')   #תוכן שורת הכותרות
+                for i in range(len(times)):                                           #שורה אחת לכל רגע בסימולציה
+                    f.write(f'{times[i]},{temps_1[i]},{temps_2[i]}\n')
+        except PermissionError:     #קורה אם הקובץ עדיין פתוח במחשב
+            self.message_label.setText('Close the CSV file in Excel and try again')
+            return
+        os.startfile(CSV_FILE_PATH)                          #פותח את הקובץ בתוכנה ברירת המחדל (אקסל)
+        self.message_label.setText(f'Saved {len(times)} rows')
+
+    def canvas_update(self):
+        self.plot_canvas.draw()                              #מצייר מחדש את הגרף על המסך
 
 if __name__ == '__main__':
     from Main import HeatTransfer, STYLE_SHEET_PATH
