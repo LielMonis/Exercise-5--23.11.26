@@ -35,6 +35,19 @@ SPEED_OPTIONS = [1, 2, 5, 10, 20, 50, 100]
 # ---------- End of the simulation ----------
 EQUILIBRIUM_TOLERANCE = 0.05   # °C: the run ends when the bodies are closer than this
 
+
+# ---------- Materials: specific heat capacity in J/(kg·K) ----------
+MATERIALS = {
+    'Aluminum': 900,
+    'Glass': 840,
+    'Iron': 450,
+    'Copper': 385,
+    'Lead': 128,
+}
+CUSTOM_MATERIAL = 'Custom'   #ערך שהמשתמש הקליד בעצמו
+
+HEATER_POWER_MAX = 5000
+
 # ---------- Heat pulses moving along the pipe (on top of the pipe colours) ----------
 PIPE_ANIMATION_INTERVAL_MS = 40   # 25 frames per second, at every simulation speed
 PIPE_PULSE_COUNT = 3              # how many glowing pulses are on the pipe at once
@@ -189,8 +202,21 @@ class HeatTransfer(QWidget):
         self.body_1_heat_capacity_input = QDoubleSpinBox()
         self.body_1_heat_capacity_input.setRange(0.01, 100000)
         self.body_1_heat_capacity_input.setDecimals(1)
-        self.body_1_heat_capacity_input.setValue(4186)
+        self.body_1_heat_capacity_input.setValue(MATERIALS['Iron'])
         self.body_1_heat_capacity_input.setSuffix(' J/(kg·K)')
+
+        #בחירת חומר: ממלאת את קיבול החום אוטומטית
+        self.body_1_material_combo_box = QComboBox()
+        self.body_1_material_combo_box.addItems([CUSTOM_MATERIAL] + list(MATERIALS))
+        self.body_1_material_combo_box.setCurrentText('Iron')
+        self.body_1_material_combo_box.currentTextChanged.connect(lambda: self.material_method(1))
+        self.body_1_heat_capacity_input.valueChanged.connect(lambda: self.heat_capacity_method(1))
+
+        #גוף חימום: הספק קבוע שנכנס לגוף בכל שנייה
+        self.body_1_heater_input = QDoubleSpinBox()
+        self.body_1_heater_input.setRange(0, HEATER_POWER_MAX)
+        self.body_1_heater_input.setValue(0)
+        self.body_1_heater_input.setSuffix(' W')
 
         body_1_form = QFormLayout(self.body_1_group)
         body_1_form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
@@ -198,7 +224,9 @@ class HeatTransfer(QWidget):
         body_1_form.addRow(self.body_1_temperature_slider)
         body_1_form.addRow(self.create_temperature_range_row())
         body_1_form.addRow(self.create_form_label('Mass:'), self.body_1_mass_input)
+        body_1_form.addRow(self.create_form_label('Material:'), self.body_1_material_combo_box)
         body_1_form.addRow(self.create_form_label('Heat capacity:'), self.body_1_heat_capacity_input)
+        body_1_form.addRow(self.create_form_label('Heater power:'), self.body_1_heater_input)
 
         # ---------- Body 2 controls ----------
         self.body_2_group = QGroupBox('Body 2')
@@ -227,8 +255,21 @@ class HeatTransfer(QWidget):
         self.body_2_heat_capacity_input = QDoubleSpinBox()
         self.body_2_heat_capacity_input.setRange(0.01, 100000)
         self.body_2_heat_capacity_input.setDecimals(1)
-        self.body_2_heat_capacity_input.setValue(900)
+        self.body_2_heat_capacity_input.setValue(MATERIALS['Aluminum'])
         self.body_2_heat_capacity_input.setSuffix(' J/(kg·K)')
+
+        #בחירת חומר: ממלאת את קיבול החום אוטומטית
+        self.body_2_material_combo_box = QComboBox()
+        self.body_2_material_combo_box.addItems([CUSTOM_MATERIAL] + list(MATERIALS))
+        self.body_2_material_combo_box.setCurrentText('Aluminum')
+        self.body_2_material_combo_box.currentTextChanged.connect(lambda: self.material_method(2))
+        self.body_2_heat_capacity_input.valueChanged.connect(lambda: self.heat_capacity_method(2))
+
+        #גוף חימום: הספק קבוע שנכנס לגוף בכל שנייה
+        self.body_2_heater_input = QDoubleSpinBox()
+        self.body_2_heater_input.setRange(0, HEATER_POWER_MAX)
+        self.body_2_heater_input.setValue(0)
+        self.body_2_heater_input.setSuffix(' W')
 
         body_2_form = QFormLayout(self.body_2_group)
         body_2_form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
@@ -236,7 +277,9 @@ class HeatTransfer(QWidget):
         body_2_form.addRow(self.body_2_temperature_slider)
         body_2_form.addRow(self.create_temperature_range_row())
         body_2_form.addRow(self.create_form_label('Mass:'), self.body_2_mass_input)
+        body_2_form.addRow(self.create_form_label('Material:'), self.body_2_material_combo_box)
         body_2_form.addRow(self.create_form_label('Heat capacity:'), self.body_2_heat_capacity_input)
+        body_2_form.addRow(self.create_form_label('Heater power:'), self.body_2_heater_input)
 
         controls_row = QHBoxLayout()
         controls_row.setSpacing(20)
@@ -301,6 +344,8 @@ class HeatTransfer(QWidget):
         self.body_1_heat_capacity_input.valueChanged.connect(self.update_expected_label)
         self.body_2_heat_capacity_input.valueChanged.connect(self.update_expected_label)
         self.thermal_conductance_input.valueChanged.connect(self.update_expected_label)
+        self.body_1_heater_input.valueChanged.connect(self.update_expected_label)
+        self.body_2_heater_input.valueChanged.connect(self.update_expected_label)
 
         # Colour the circles by their starting temperatures
         self.slider_method(1)
@@ -332,6 +377,26 @@ class HeatTransfer(QWidget):
         self.update_pipe_color()
         self.update_expected_label()
 
+    #נבחר חומר מהרשימה- מעתיקים את קיבול החום שלו לשדה
+    def material_method(self, i):
+        if i == 1:
+            combo_box, capacity_input = self.body_1_material_combo_box, self.body_1_heat_capacity_input
+        else:
+            combo_box, capacity_input = self.body_2_material_combo_box, self.body_2_heat_capacity_input
+        name = combo_box.currentText()
+        if name != CUSTOM_MATERIAL:
+            capacity_input.setValue(MATERIALS[name])
+
+    #המשתמש שינה את קיבול החום ידנית: הרשימה עוברת ל-Custom
+    def heat_capacity_method(self, i):
+        if i == 1:
+            combo_box, capacity_input = self.body_1_material_combo_box, self.body_1_heat_capacity_input
+        else:
+            combo_box, capacity_input = self.body_2_material_combo_box, self.body_2_heat_capacity_input
+        name = combo_box.currentText()
+        if name != CUSTOM_MATERIAL and MATERIALS[name] != capacity_input.value():
+            combo_box.setCurrentText(CUSTOM_MATERIAL)
+
     def show_temperature(self, i, temperature):
         if i == 1:
             slider = self.body_1_temperature_slider
@@ -348,7 +413,7 @@ class HeatTransfer(QWidget):
 
     #משנה אך ורק את רכיב הצבע האדום בטווח הצבעים ולמען העיצוב משחק מעט עם הגבולות והגוונים (rgb(red, 0, 0))
     def update_body_color(self, body_visual, temperature):
-        red = int((temperature/TEMPERATURE_MAX)*255)
+        red = int(min(temperature, TEMPERATURE_MAX) / TEMPERATURE_MAX * 255)   # לא יעבור את 255 גם מעל 200
         # Lighter shine in the middle and a darker border, so it looks round and not flat
         highlight_red = int(red + (255 - red) * BODY_HIGHLIGHT_AMOUNT)
         highlight_other = int(255 * BODY_HIGHLIGHT_AMOUNT)
@@ -412,8 +477,10 @@ class HeatTransfer(QWidget):
     # "The expected final temperature is ... and it should take about ..."
     def update_expected_label(self):
         if self.timer.isActive():
-            return   # keep the message of the run that is going on
-
+            return
+        if self.body_1_heater_input.value() > 0 or self.body_2_heater_input.value() > 0:
+            self.expected_label.setText('Heaters are on: the temperatures keep rising,\nso there is no single final temperature')
+            return
         temperature_1 = self.body_1_temperature_display.value()
         temperature_2 = self.body_2_temperature_display.value()
         heat_capacity_1 = self.body_1_mass_input.value() * self.body_1_heat_capacity_input.value()   # m·c  [J/K]
@@ -464,6 +531,7 @@ class HeatTransfer(QWidget):
     def lock_inputs(self, locked):
         for input_widget in (self.body_1_temperature_slider, self.body_1_mass_input, self.body_1_heat_capacity_input,
                              self.body_2_temperature_slider, self.body_2_mass_input, self.body_2_heat_capacity_input,
+                             self.body_1_material_combo_box, self.body_2_material_combo_box,
                              self.thermal_conductance_input):
             input_widget.setEnabled(not locked)
 
@@ -490,8 +558,14 @@ class HeatTransfer(QWidget):
         self.show_temperature(1, self.body_1.temperature)
         self.show_temperature(2, self.body_2.temperature)
 
-        # End of the simulation: the bodies reached the same temperature
-        if abs(self.body_1.temperature - self.body_2.temperature) < EQUILIBRIUM_TOLERANCE:
+        # End of the simulation
+        heaters_on = self.body_1_heater_input.value() > 0 or self.body_2_heater_input.value() > 0
+        if heaters_on:
+            # עם חימום אין שיווי משקל, ולכן עוצרים כשגוף מגיע לקצה הסקאלה
+            if max(self.body_1.temperature, self.body_2.temperature) >= TEMPERATURE_MAX:
+                self.start_stop_button.setChecked(False)
+                self.heat_flow_label.setText(f'Stopped: a body reached {TEMPERATURE_MAX} °C')
+        elif abs(self.body_1.temperature - self.body_2.temperature) < EQUILIBRIUM_TOLERANCE:
             self.start_stop_button.setChecked(False)   # stops the timers and unlocks the inputs
             self.show_end_message()
 
@@ -527,8 +601,8 @@ class HeatTransfer(QWidget):
         conductance = self.thermal_conductance_input.value()
         heat_current_1 = conductance * (self.body_2.temperature - self.body_1.temperature)
         heat_current_2 = conductance * (self.body_1.temperature - self.body_2.temperature)
-        delta_heat_1 = heat_current_1 * TIME_STEP
-        delta_heat_2 = heat_current_2 * TIME_STEP   
+        delta_heat_1 = (heat_current_1 + self.body_1_heater_input.value()) * TIME_STEP         # החום שעבר דרך הצינור + החום מגוף החימום, באותו צעד זמן
+        delta_heat_2 = (heat_current_2 + self.body_2_heater_input.value()) * TIME_STEP
         self.body_1.add_heat(delta_heat_1)
         self.body_2.add_heat(delta_heat_2)
         return heat_current_1

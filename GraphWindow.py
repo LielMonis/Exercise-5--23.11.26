@@ -13,6 +13,8 @@ from pathlib import Path
 PLOT_BACKGROUND_COLOR = '#ffffff'
 PLOT_TEXT_COLOR = '#1f2a44'
 PLOT_GRID_COLOR = '#d5dbe6'
+BODY_1_LINE_COLOR = '#e4572e'   # red-orange, like the Body 1 panel in the main window
+BODY_2_LINE_COLOR = '#2e86de'   # blue, like the Body 2 panel in the main window
 
 CSV_FILE_PATH = Path(__file__).parent / 'heat_transfer_results.csv'   # הקובץ יישמר בתיקיית הפרויקט
 
@@ -119,9 +121,9 @@ class GraphWindow(QWidget):
             return
         choice = self.body_choice_combo_box.currentText()
         if choice == 'Body 1' or choice == 'Both bodies':
-            self.plot_axes.plot(times, self.main_window.body1_temp_history, label='Body 1')
+            self.plot_axes.plot(times, self.main_window.body1_temp_history, label='Body 1', color=BODY_1_LINE_COLOR)
         if choice == 'Body 2' or choice == 'Both bodies':
-            self.plot_axes.plot(times, self.main_window.body2_temp_history, label='Body 2')
+            self.plot_axes.plot(times, self.main_window.body2_temp_history, label='Body 2', color=BODY_2_LINE_COLOR)
         self.plot_axes.legend()                              #מקרא עם שם הגוף לכל קו
         self.canvas_update()
         self.message_label.setText('')                       #מוחק את ההערה במידה וקיימת
