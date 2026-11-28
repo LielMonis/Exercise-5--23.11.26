@@ -24,7 +24,7 @@ class About_window (QWidget):
         self.email.setGeometry(10,400,400,30)
         self.email.setStyleSheet('font-size : 20px ; color : darkblue')
 
-        self.linkedin = QLabel('<a href="https://www.linkedin.com/in/liel-monis-4784043a6/?lipi=urn%3Ali%3Apage%3Ad_flagship3_profile_view_base_contact_details%3BaesurkA9QfaJFyu3eOxL7A%3D%3D">To my LinkedIn profile</a>', self)
+        self.linkedin = QLabel('<a href="https://www.linkedin.com/in/liel-monis-4784043a6/?lipi=urn%3Ali%3Apage%3Ad_flagship3_profile_view_base_contact_details%3BaesurkA9QfaJFyu3eOxL7A%3D%3D">To my Linkedin profile</a>', self)
         self.linkedin.setOpenExternalLinks(True)
         self.linkedin.setGeometry(10,430,400,30)
         self.linkedin.setStyleSheet('font-size : 20px ; color : darkblue')

@@ -337,7 +337,7 @@ class HeatTransfer(QWidget):
             self.body_2 = Body(self.body_2_mass_input.value(),
                                self.body_2_heat_capacity_input.value(),
                                self.body_2_temperature_display.value())
-            # איפוס הזמן והרשימות כדי שלא יישארו נתונים מהניסוי האחרון
+            #איפוס הזמן והרשימות כדי שלא יישארו נתונים מהניסוי האחרון
             self.simulation_time = 0.0
             self.time_history = [0.0]           #לצורך התחלת הגרף ב-0
             self.body1_temp_history = [self.body_1.temperature]
@@ -367,11 +367,6 @@ class HeatTransfer(QWidget):
         self.body_1.add_heat(delta_heat_1)
         self.body_2.add_heat(delta_heat_2)
         return heat_current_1
-
-
-
-
-
     
     @staticmethod                     #מציין שהפונקציה שמופיעה אחכ לא תשתמש במשנה הכללי של המחלקה אך נרשם בתוכה לצורך הנוחות
     def create_form_label(text):
