@@ -11,7 +11,7 @@ class Body:
         self.heat_capacity = heat_capacity
         self.temperature = temperature
 
-    def add_heat(self,added_heat):
+    def add_heat(self, added_heat):
         delta_temp = added_heat/(self.mass*self.heat_capacity)
         self.temperature = self.temperature + delta_temp
         return self.temperature

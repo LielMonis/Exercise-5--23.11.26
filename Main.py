@@ -225,6 +225,10 @@ class HeatTransfer(QWidget):
         self.start_stop_button.setCheckable(True)
         self.start_stop_button.toggled.connect(self.start_stop_method_button)
 
+        self.reset_button = QPushButton('Reset')
+        self.reset_button.setObjectName('resetButton')
+        self.reset_button.clicked.connect(self.reset_method)
+
         self.open_graphs_button = QPushButton('Open Graphs')
         self.open_graphs_button.setObjectName('openGraphsButton')
 
@@ -235,6 +239,7 @@ class HeatTransfer(QWidget):
 
         buttons_row = QHBoxLayout()
         buttons_row.addWidget(self.start_stop_button)
+        buttons_row.addWidget(self.reset_button)
         buttons_row.addStretch()
         buttons_row.addWidget(self.open_graphs_button)
         buttons_row.addWidget(self.close_graphs_button)
@@ -367,6 +372,22 @@ class HeatTransfer(QWidget):
         self.body_1.add_heat(delta_heat_1)
         self.body_2.add_heat(delta_heat_2)
         return heat_current_1
+
+    # Brings the simulation back to the beginning of the last run
+    def reset_method(self):
+        self.start_stop_button.setChecked(False)   # stops the timer and shows "Start" again
+
+        # The first value in each history list = the temperature the run started from
+        if self.body1_temp_history:
+            self.show_temperature(1, self.body1_temp_history[0])
+            self.show_temperature(2, self.body2_temp_history[0])
+
+        self.simulation_time = 0.0
+        self.time_history = []
+        self.body1_temp_history = []
+        self.body2_temp_history = []
+        self.time_display.setValue(0)
+        self.heat_flow_label.setText('Heat flow: 0.00 W')
     
     @staticmethod                     #מציין שהפונקציה שמופיעה אחכ לא תשתמש במשנה הכללי של המחלקה אך נרשם בתוכה לצורך הנוחות
     def create_form_label(text):

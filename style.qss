@@ -193,6 +193,16 @@ QPushButton#startStopButton:checked {
 
 QPushButton#startStopButton:checked:hover { background-color: #a93226; }
 
+/* ---------- Reset button (light yellow, next to Start) ---------- */
+QPushButton#resetButton {
+    background-color: #fdeaa8;
+    border: 1px solid #f2d272;
+    color: #7a5b00;
+}
+
+QPushButton#resetButton:hover   { background-color: #fbe08a; }
+QPushButton#resetButton:pressed { background-color: #f2d272; }
+
 /* ---------- Open / Close graphs buttons ---------- */
 QPushButton#openGraphsButton {
     background-color: #b8e6c1;   /* light green */
