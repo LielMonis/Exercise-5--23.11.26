@@ -63,8 +63,15 @@ QLabel#heatFlowLabel,
 QWidget#conductanceRow,
 QWidget#conductanceRow QLabel,
 QWidget#timerRow,
-QWidget#timerRow QLabel {
+QWidget#timerRow QLabel,
+QLabel#expectedLabel {
     background-color: transparent;
+}
+
+/* "The expected final temperature is ... and it should take about ..." */
+QLabel#expectedLabel {
+    font-size: 12px;
+    color: #5a6378;
 }
 
 /* ---------- Body visuals (circles, 140px -> radius 70px) ---------- */
@@ -126,6 +133,10 @@ QSlider::handle:horizontal {
 
 QSlider::handle:horizontal:hover { background: #e8ecf4; }
 
+/* Locked while the simulation runs */
+QSlider::groove:horizontal:disabled { background: #d5dbe6; }
+QSlider::handle:horizontal:disabled { background: #eef1f6; border: 2px solid #b8bfcc; }
+
 /* ---------- Inputs ---------- */
 QLineEdit, QDoubleSpinBox {
     background-color: #ffffff;
@@ -138,6 +149,12 @@ QLineEdit, QDoubleSpinBox {
 
 QLineEdit:focus, QDoubleSpinBox:focus {
     border: 1px solid #2e86de;
+}
+
+/* Locked while the simulation runs */
+QDoubleSpinBox:disabled {
+    background-color: #f4f6fa;
+    color: #8a93a6;
 }
 
 /* The hidden arrow areas must get zero width, otherwise they squeeze the number out of view */

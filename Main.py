@@ -1,8 +1,10 @@
+import math
 from pathlib import Path
 
 from PySide6.QtWidgets import (
     QApplication, QWidget, QLabel, QSlider, QDoubleSpinBox, QAbstractSpinBox,
-    QPushButton, QFrame, QGroupBox, QVBoxLayout, QHBoxLayout, QFormLayout, QSpinBox
+    QPushButton, QFrame, QGroupBox, QVBoxLayout, QHBoxLayout, QFormLayout, QSpinBox,
+    QComboBox, QMessageBox,
 )
 from PySide6.QtCore import Qt, QTimer
 
@@ -20,14 +22,25 @@ PIPE_HEIGHT = 26
 PIPE_SIDE_ROW_HEIGHT = 36   # same height above and below the pipe keeps it centred on the bodies
 
 # ---------- Body circle colours ----------
-BODY_RED_MIN = 0            # red value 0-255
-BODY_RED_MAX = 255          # red value 0-255
 BODY_HIGHLIGHT_AMOUNT = 0.4 # 0 = flat colour, 1 = white shine in the middle of the circle
 BODY_BORDER_DARKNESS = 0.7  # border colour = circle colour * this (smaller = darker border)
 
-#לצורך הנוחות וייעול התהליך, שניית סימולציה בכל צעד אך ישנם 20 צעדים בכל שנייה אמיתית
-TIMER_INTERVAL_MS = 50   # כל כמה אלפיות שנייה רץ טיק
+
+TIMER_INTERVAL_MS = 1000   # כל כמה אלפיות שנייה רץ טיק
 TIME_STEP = 1.0          # Δt: כמה שניות סימולציה עוברות בכל טיק
+# Normal speed (x1) = real time: 1 tick every 1000 ms = 1 simulated second per real second.
+# Faster speeds divide the interval: x10 -> a tick every 100 ms.
+SPEED_OPTIONS = [1, 2, 5, 10, 20, 50, 100]
+
+# ---------- End of the simulation ----------
+EQUILIBRIUM_TOLERANCE = 0.05   # °C: the run ends when the bodies are closer than this
+
+# ---------- Heat pulses moving along the pipe (on top of the pipe colours) ----------
+PIPE_ANIMATION_INTERVAL_MS = 40   # 25 frames per second, at every simulation speed
+PIPE_PULSE_COUNT = 3              # how many glowing pulses are on the pipe at once
+PIPE_PULSE_WIDTH = 0.06           # half-width of a pulse (part of the pipe length, 0-1)
+PIPE_PULSE_SPEED = 0.012          # how far a pulse moves each frame (part of the pipe length)
+PIPE_PULSE_FULL_GLOW_DIFFERENCE = 50   # °C difference at which the pulses glow at full strength
 
 class HeatTransfer(QWidget):
 
@@ -43,6 +56,11 @@ class HeatTransfer(QWidget):
         
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.timer_method)
+
+        # A second timer only for the heat pulses on the pipe, so they move smoothly at every speed
+        self.pulse_phase = 0.0
+        self.pipe_animation_timer = QTimer(self)
+        self.pipe_animation_timer.timeout.connect(self.animate_pipe)
 
         self.time_display = QSpinBox()
         self.time_display.setRange(0, 10000)
@@ -105,7 +123,7 @@ class HeatTransfer(QWidget):
         self.timer_label = QLabel('Time:')
         self.time_display.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.time_display.setMinimumWidth(90)
-        self.time_display.setSuffix(' s')   # the timer ticks every 1000 ms, so the counter is in seconds
+        self.time_display.setSuffix(' s')   # simulated seconds (each tick = TIME_STEP seconds)
 
         timer_row = QHBoxLayout()
         timer_row.setContentsMargins(0, 0, 0, 0)
@@ -121,8 +139,14 @@ class HeatTransfer(QWidget):
 
         pipe_column = QVBoxLayout()
         pipe_column.setSpacing(6)
+        # Expected result, above the heat flow (same height as the timer row, keeps the pipe centred on the bodies)
+        self.expected_label = QLabel()
+        self.expected_label.setObjectName('expectedLabel')
+        self.expected_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.expected_label.setFixedHeight(PIPE_SIDE_ROW_HEIGHT)
+
         pipe_column.addStretch()
-        pipe_column.addSpacing(PIPE_SIDE_ROW_HEIGHT + 6)   # empty space on top = same height as the timer row, keeps the pipe centred on the bodies
+        pipe_column.addWidget(self.expected_label)
         pipe_column.addWidget(self.heat_flow_label)
         pipe_column.addWidget(self.heat_pipe)
         pipe_column.addWidget(self.conductance_row_widget)
@@ -229,6 +253,13 @@ class HeatTransfer(QWidget):
         self.reset_button.setObjectName('resetButton')
         self.reset_button.clicked.connect(self.reset_method)
 
+        # Simulation speed: x1 = real time, bigger = faster (can be changed while running)
+        self.speed_label = QLabel('Speed:')
+        self.speed_combo_box = QComboBox()
+        for speed in SPEED_OPTIONS:
+            self.speed_combo_box.addItem('x1 (real time)' if speed == 1 else f'x{speed}')
+        self.speed_combo_box.currentIndexChanged.connect(self.speed_method)
+
         self.open_graphs_button = QPushButton('Open Graphs')
         self.open_graphs_button.setObjectName('openGraphsButton')
 
@@ -240,6 +271,9 @@ class HeatTransfer(QWidget):
         buttons_row = QHBoxLayout()
         buttons_row.addWidget(self.start_stop_button)
         buttons_row.addWidget(self.reset_button)
+        buttons_row.addSpacing(16)
+        buttons_row.addWidget(self.speed_label)
+        buttons_row.addWidget(self.speed_combo_box)
         buttons_row.addStretch()
         buttons_row.addWidget(self.open_graphs_button)
         buttons_row.addWidget(self.close_graphs_button)
@@ -260,6 +294,13 @@ class HeatTransfer(QWidget):
 
         #חיבור לחצן האודות
         self.about_button.clicked.connect(self.open_about)
+
+        # Recalculate the expected result whenever a setting changes
+        self.body_1_mass_input.valueChanged.connect(self.update_expected_label)
+        self.body_2_mass_input.valueChanged.connect(self.update_expected_label)
+        self.body_1_heat_capacity_input.valueChanged.connect(self.update_expected_label)
+        self.body_2_heat_capacity_input.valueChanged.connect(self.update_expected_label)
+        self.thermal_conductance_input.valueChanged.connect(self.update_expected_label)
 
         # Colour the circles by their starting temperatures
         self.slider_method(1)
@@ -289,6 +330,7 @@ class HeatTransfer(QWidget):
             self.body_2_temperature_display.setValue(value)
             self.update_body_color(self.body_2_visual, value)
         self.update_pipe_color()
+        self.update_expected_label()
 
     def show_temperature(self, i, temperature):
         if i == 1:
@@ -320,20 +362,82 @@ class HeatTransfer(QWidget):
 
     # Colours the pipe from Body 1's colour (left) to Body 2's colour (right).
     # Same temperatures -> one even colour = no heat flowing.
+    # While the simulation runs, glowing heat pulses move along the pipe from the hot body to the cold one.
     def update_pipe_color(self):
-        body_1_red = int((self.body_1_temperature_display.value() / TEMPERATURE_MAX) * 255)
-        body_2_red = int((self.body_2_temperature_display.value() / TEMPERATURE_MAX) * 255)
+        temperature_1 = self.body_1_temperature_display.value()
+        temperature_2 = self.body_2_temperature_display.value()
+        body_1_red = int((temperature_1 / TEMPERATURE_MAX) * 255)
+        body_2_red = int((temperature_2 / TEMPERATURE_MAX) * 255)
+
+        # Every stop is (position on the pipe 0-1, colour). Start with the two ends.
+        stops = [(0.0, f'rgb({body_1_red}, 0, 0)'), (1.0, f'rgb({body_2_red}, 0, 0)')]
+
+        if self.pipe_animation_timer.isActive():
+            # Pulses glow less as the temperatures get closer (less heat flows)
+            glow = min(1.0, abs(temperature_1 - temperature_2) / PIPE_PULSE_FULL_GLOW_DIFFERENCE)
+            for pulse_number in range(PIPE_PULSE_COUNT):
+                pulse_centre = (self.pulse_phase + pulse_number / PIPE_PULSE_COUNT) % 1
+                # Each pulse = normal pipe colour, bright in the middle, normal pipe colour again
+                for offset, pulse_glow in ((-PIPE_PULSE_WIDTH, 0), (0, glow), (PIPE_PULSE_WIDTH, 0)):
+                    position = pulse_centre + offset
+                    if 0 < position < 1:
+                        stops.append((position, self.pipe_color_at(position, body_1_red, body_2_red, pulse_glow)))
+
+        stops.sort()   # Qt needs the stops in order along the pipe
+        stops_text = ', '.join(f'stop:{position:.3f} {color}' for position, color in stops)
 
         self.heat_pipe.setStyleSheet(f"""
-            background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0,
-                stop:0 rgb({body_1_red}, 0, 0),
-                stop:1 rgb({body_2_red}, 0, 0));
+            background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0, {stops_text});
             border-top: 3px solid #b8bfcc;      /* light top edge  -> looks round */
             border-bottom: 3px solid #3d4455;   /* dark bottom edge */
         """)
 
+    # The pipe colour at a point (0 = Body 1 end, 1 = Body 2 end), mixed with a warm glow (0 = none, 1 = full)
+    @staticmethod
+    def pipe_color_at(position, body_1_red, body_2_red, glow):
+        red = body_1_red + (body_2_red - body_1_red) * position
+        red = int(red + (255 - red) * glow)
+        green = int(190 * glow)
+        blue = int(80 * glow)
+        return f'rgb({red}, {green}, {blue})'
+
+    # Moves the pulses one small step, in the direction the heat flows (from the hotter body)
+    def animate_pipe(self):
+        if self.body_1_temperature_display.value() >= self.body_2_temperature_display.value():
+            self.pulse_phase = (self.pulse_phase + PIPE_PULSE_SPEED) % 1   # left -> right
+        else:
+            self.pulse_phase = (self.pulse_phase - PIPE_PULSE_SPEED) % 1   # right -> left
+        self.update_pipe_color()
+
+    # "The expected final temperature is ... and it should take about ..."
+    def update_expected_label(self):
+        if self.timer.isActive():
+            return   # keep the message of the run that is going on
+
+        temperature_1 = self.body_1_temperature_display.value()
+        temperature_2 = self.body_2_temperature_display.value()
+        heat_capacity_1 = self.body_1_mass_input.value() * self.body_1_heat_capacity_input.value()   # m·c  [J/K]
+        heat_capacity_2 = self.body_2_mass_input.value() * self.body_2_heat_capacity_input.value()
+        conductance = self.thermal_conductance_input.value()
+
+        # Energy is conserved, so the final temperature is the m·c-weighted average
+        final_temperature = (heat_capacity_1 * temperature_1 + heat_capacity_2 * temperature_2) / (heat_capacity_1 + heat_capacity_2)
+
+        difference = abs(temperature_1 - temperature_2)
+        if difference < EQUILIBRIUM_TOLERANCE + 0.1:   # + 0.1 because the displays round to 1 decimal
+            self.expected_label.setText(f'Both bodies are already at the same temperature ({final_temperature:.1f} °C)')
+            return
+
+        # The difference shrinks exponentially: ΔT(t) = ΔT0 · e^(-t/τ),  τ = 1 / (k · (1/C1 + 1/C2))
+        time_constant = 1 / (conductance * (1 / heat_capacity_1 + 1 / heat_capacity_2))
+        expected_time = time_constant * math.log(difference / EQUILIBRIUM_TOLERANCE)
+
+        self.expected_label.setText(f'The expected final temperature is {final_temperature:.1f} °C\n'
+                                    f'and it should take about {self.format_time(expected_time)}')
+
     def start_stop_method_button(self, checked: bool):
         self.start_stop_button.setText("Stop" if checked else "Start")
+        self.lock_inputs(checked)   # no changes to the bodies while the simulation runs
         if checked:
             # משיכת הערכים המוזנים
             self.body_1 = Body(self.body_1_mass_input.value(),
@@ -348,9 +452,30 @@ class HeatTransfer(QWidget):
             self.body1_temp_history = [self.body_1.temperature]
             self.body2_temp_history = [self.body_2.temperature]
             self.time_display.setValue(0)
-            self.timer.start(TIMER_INTERVAL_MS)
+            self.timer.start(self.current_timer_interval())
+            self.pipe_animation_timer.start(PIPE_ANIMATION_INTERVAL_MS)
         else:
             self.timer.stop()
+            self.pipe_animation_timer.stop()
+            self.update_pipe_color()       # the pipe without pulses
+            self.update_expected_label()   # expected result from the current temperatures
+
+    # Turns the bodies' sliders/inputs and the conductance off (True) or back on (False)
+    def lock_inputs(self, locked):
+        for input_widget in (self.body_1_temperature_slider, self.body_1_mass_input, self.body_1_heat_capacity_input,
+                             self.body_2_temperature_slider, self.body_2_mass_input, self.body_2_heat_capacity_input,
+                             self.thermal_conductance_input):
+            input_widget.setEnabled(not locked)
+
+    # Milliseconds between ticks for the chosen speed: x1 -> 1000 ms, x10 -> 100 ms ...
+    def current_timer_interval(self):
+        speed = SPEED_OPTIONS[self.speed_combo_box.currentIndex()]
+        return int(TIMER_INTERVAL_MS / speed)
+
+    # Changing the speed while running takes effect right away
+    def speed_method(self):
+        if self.timer.isActive():
+            self.timer.setInterval(self.current_timer_interval())
 
     def timer_method(self):
         heat_current_1 = self.calc_method()
@@ -359,9 +484,44 @@ class HeatTransfer(QWidget):
         self.body1_temp_history.append(self.body_1.temperature)
         self.body2_temp_history.append(self.body_2.temperature)
         self.time_display.setValue(int(self.simulation_time))
-        self.heat_flow_label.setText(f'Heat flow: {abs(heat_current_1):.2f} W')
+        # The arrow points the way the heat goes: heat_current_1 > 0 means heat flows INTO body 1
+        arrow = 'Body 1  ←  Body 2' if heat_current_1 > 0 else 'Body 1  →  Body 2'
+        self.heat_flow_label.setText(f'Heat flow: {abs(heat_current_1):.2f} W   ({arrow})')
         self.show_temperature(1, self.body_1.temperature)
         self.show_temperature(2, self.body_2.temperature)
+
+        # End of the simulation: the bodies reached the same temperature
+        if abs(self.body_1.temperature - self.body_2.temperature) < EQUILIBRIUM_TOLERANCE:
+            self.start_stop_button.setChecked(False)   # stops the timers and unlocks the inputs
+            self.show_end_message()
+
+    #חלון קופץ כשהסימולציה מתאזנת- מראה את נתוני הסיום של הסימולציה ומאפשר לעבור ישירות לחלון הגרפים בעזרת הלחצן המתאיםץ כאשר לוחצים על כל לחצן הפנייה מהחלון הקופץ, נפתח החלון הרלוונטי ונעלם החלון הקופץ באופן מיידי
+    def show_end_message(self):
+        final_temperature = (self.body_1.temperature + self.body_2.temperature) / 2
+
+        end_message = QMessageBox(self)
+        end_message.setWindowTitle('Simulation ended')
+        end_message.setIcon(QMessageBox.Icon.Information)
+        end_message.setText('The simulation has ended- both bodies reached the same temperature.')
+        end_message.setInformativeText(f'Final temperature: {final_temperature:.1f} °C\n'
+                                       f'Time it took: {self.format_time(self.simulation_time)}')
+
+        open_graphs_button = QPushButton('Open Graphs')
+        open_graphs_button.setObjectName('openGraphsButton')   # same light green style as in the main window
+        end_message.addButton(open_graphs_button, QMessageBox.ButtonRole.AcceptRole)
+        end_message.addButton('Close', QMessageBox.ButtonRole.RejectRole)
+
+        end_message.exec()
+        if end_message.clickedButton() == open_graphs_button:
+            self.show_clicked()
+
+    # 700 -> "700 s (11 min 40 s)",  45 -> "45 s"
+    @staticmethod
+    def format_time(seconds):
+        seconds = round(seconds)
+        if seconds < 60:
+            return f'{seconds} s'
+        return f'{seconds} s ({seconds // 60} min {seconds % 60} s)'
 
     def calc_method(self):
         conductance = self.thermal_conductance_input.value()
