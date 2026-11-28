@@ -38,17 +38,17 @@ class HeatTransfer(QWidget):
 
         self.simulation_time = 0.0
         self.time_history = []
-        self.body_1_temp_history = []
-        self.body_2_temp_history = []
+        self.body1_temp_history = []
+        self.body2_temp_history = []
         
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.timer_method)
 
-        self.spin_box = QSpinBox()
-        self.spin_box.setRange(0, 10000)
-        self.spin_box.setReadOnly(True)
-        self.spin_box.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
-        self.spin_box.setObjectName('timerDisplay')
+        self.time_display = QSpinBox()
+        self.time_display.setRange(0, 10000)
+        self.time_display.setReadOnly(True)
+        self.time_display.setButtonSymbols(QSpinBox.ButtonSymbols.NoButtons)
+        self.time_display.setObjectName('timerDisplay')
 
         self.setupUI()
 
@@ -103,15 +103,15 @@ class HeatTransfer(QWidget):
         conductance_row.setContentsMargins(0, 0, 0, 0)
 
         self.timer_label = QLabel('Time:')
-        self.spin_box.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.spin_box.setMinimumWidth(90)
-        self.spin_box.setSuffix(' s')   # the timer ticks every 1000 ms, so the counter is in seconds
+        self.time_display.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.time_display.setMinimumWidth(90)
+        self.time_display.setSuffix(' s')   # the timer ticks every 1000 ms, so the counter is in seconds
 
         timer_row = QHBoxLayout()
         timer_row.setContentsMargins(0, 0, 0, 0)
         timer_row.addStretch()
         timer_row.addWidget(self.timer_label)
-        timer_row.addWidget(self.spin_box)
+        timer_row.addWidget(self.time_display)
         timer_row.addStretch()
 
         self.timer_row_widget = QWidget()
@@ -301,7 +301,7 @@ class HeatTransfer(QWidget):
 
     #משנה אך ורק את רכיב הצבע האדום בטווח הצבעים ולמען העיצוב משחק מעט עם הגבולות והגוונים (rgb(red, 0, 0))
     def update_body_color(self, body_visual, temperature):
-        red = int((temperature/200)*255)
+        red = int((temperature/TEMPERATURE_MAX)*255)
         # Lighter shine in the middle and a darker border, so it looks round and not flat
         highlight_red = int(red + (255 - red) * BODY_HIGHLIGHT_AMOUNT)
         highlight_other = int(255 * BODY_HIGHLIGHT_AMOUNT)
@@ -316,8 +316,8 @@ class HeatTransfer(QWidget):
     # Colours the pipe from Body 1's colour (left) to Body 2's colour (right).
     # Same temperatures -> one even colour = no heat flowing.
     def update_pipe_color(self):
-        body_1_red = (self.body_1_temperature_display.value() / TEMPERATURE_MAX) * 255
-        body_2_red = (self.body_2_temperature_display.value() / TEMPERATURE_MAX) * 255
+        body_1_red = int((self.body_1_temperature_display.value() / TEMPERATURE_MAX) * 255)
+        body_2_red = int((self.body_2_temperature_display.value() / TEMPERATURE_MAX) * 255)
 
         self.heat_pipe.setStyleSheet(f"""
             background-color: qlineargradient(x1:0, y1:0, x2:1, y2:0,
@@ -342,7 +342,7 @@ class HeatTransfer(QWidget):
             self.time_history = [0.0]           #לצורך התחלת הגרף ב-0
             self.body1_temp_history = [self.body_1.temperature]
             self.body2_temp_history = [self.body_2.temperature]
-            self.spin_box.setValue(0)
+            self.time_display.setValue(0)
             self.timer.start(TIMER_INTERVAL_MS)
         else:
             self.timer.stop()
@@ -353,7 +353,7 @@ class HeatTransfer(QWidget):
         self.time_history.append(self.simulation_time)
         self.body1_temp_history.append(self.body_1.temperature)
         self.body2_temp_history.append(self.body_2.temperature)
-        self.spin_box.setValue(int(self.simulation_time))
+        self.time_display.setValue(int(self.simulation_time))
         self.heat_flow_label.setText(f'Heat flow: {abs(heat_current_1):.2f} W')
         self.show_temperature(1, self.body_1.temperature)
         self.show_temperature(2, self.body_2.temperature)
