@@ -7,10 +7,14 @@ from PySide6.QtCore import Qt
 from matplotlib.figure import Figure
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg, NavigationToolbar2QT
 
+import os
+from pathlib import Path
+
 PLOT_BACKGROUND_COLOR = '#ffffff'
 PLOT_TEXT_COLOR = '#1f2a44'
 PLOT_GRID_COLOR = '#d5dbe6'
 
+CSV_FILE_PATH = Path(__file__).parent / 'heat_transfer_results.csv'   # הקובץ יישמר בתיקיית הפרויקט
 
 class GraphWindow(QWidget):
 
@@ -41,6 +45,7 @@ class GraphWindow(QWidget):
         self.clear_button = QPushButton('Clear')
 
         self.export_csv_button = QPushButton('Export to CSV')
+        self.message_label = QLabel('')
 
         controls_row = QHBoxLayout()
         controls_row.setSpacing(10)
@@ -48,6 +53,7 @@ class GraphWindow(QWidget):
         controls_row.addWidget(self.body_choice_combo_box)
         controls_row.addWidget(self.plot_button)
         controls_row.addWidget(self.clear_button)
+        controls_row.addWidget(self.message_label)
         controls_row.addStretch()
         controls_row.addWidget(self.export_csv_button)
 
@@ -85,8 +91,11 @@ class GraphWindow(QWidget):
         main_layout.addWidget(self.plot_frame, stretch=1)
         main_layout.addLayout(bottom_row)
 
-        # Connect the close button
+        # Connect the buttons
         self.close_graphs_button.clicked.connect(self.hide_clicked)
+        self.plot_button.clicked.connect(self.plot_graph)
+        self.clear_button.clicked.connect(self.clear_graph)
+        self.export_csv_button.clicked.connect(self.export_csv)
 
     # Hides the graph window (like the Close Graphs button in the main window),
     # so "Open Graphs" can show it again with the graph still on it
@@ -94,7 +103,6 @@ class GraphWindow(QWidget):
         self.hide()
 
     def setup_empty_axes(self):
-        # Axis titles and look only - no data is drawn here
         self.plot_axes.set_facecolor(PLOT_BACKGROUND_COLOR)
         self.plot_axes.set_title('Body temperature over time', color=PLOT_TEXT_COLOR)
         self.plot_axes.set_xlabel('Time (s)', color=PLOT_TEXT_COLOR)
