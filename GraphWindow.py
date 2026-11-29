@@ -23,6 +23,7 @@ class GraphWindow(QWidget):
     def __init__(self, main_window):
         super().__init__()
         self.main_window = main_window   # הפניה לקובץ הראשי לקריאה ושימוש במידע שבו
+        self.live_drawing = True         # True -> the graph is redrawn on every simulation step (Clear turns it off, Plot turns it on)
         self.setupUI()
 
     def setupUI(self):
@@ -119,6 +120,10 @@ class GraphWindow(QWidget):
         if len(times) == 0:                                  #מכסה מצב בו התבקש לייצר גרף אך טרם בוצעה סימולציה
             self.message_label.setText('Run a simulation first')
             return
+        self.live_drawing = True
+        # Start from empty axes every time, so the lines are drawn again and not stacked on the old ones
+        self.plot_axes.clear()
+        self.setup_empty_axes()
         choice = self.body_choice_combo_box.currentText()
         if choice == 'Body 1' or choice == 'Both bodies':
             self.plot_axes.plot(times, self.main_window.body1_temp_history, label='Body 1', color=BODY_1_LINE_COLOR)
@@ -129,6 +134,7 @@ class GraphWindow(QWidget):
         self.message_label.setText('')                       #מוחק את ההערה במידה וקיימת
 
     def clear_graph(self):
+        self.live_drawing = False   # otherwise the next simulation step would draw the graph right back
         self.plot_axes.clear()
         self.setup_empty_axes()                              #מחזיר את הכותרות, הצירים והרשת
         self.canvas_update()
@@ -153,7 +159,13 @@ class GraphWindow(QWidget):
         self.message_label.setText(f'Saved {len(times)} rows')
 
     def canvas_update(self):
-        self.plot_canvas.draw()                              #מצייר מחדש את הגרף על המסך
+        self.plot_canvas.draw_idle()                         #מצייר מחדש את הגרף על המסך
+                                                             # draw_idle: draws when Qt is free, so fast speeds don't freeze the window
+
+    # Called by the main window after every simulation step
+    def live_update(self):
+        if self.live_drawing and self.isVisible():           # no need to draw a window that nobody sees
+            self.plot_graph()
 
 if __name__ == '__main__':
     from Main import HeatTransfer, STYLE_SHEET_PATH

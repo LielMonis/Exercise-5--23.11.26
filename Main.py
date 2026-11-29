@@ -557,6 +557,7 @@ class HeatTransfer(QWidget):
         self.heat_flow_label.setText(f'Heat flow: {abs(heat_current_1):.2f} W   ({arrow})')
         self.show_temperature(1, self.body_1.temperature)
         self.show_temperature(2, self.body_2.temperature)
+        self.graph_window.live_update()   # live drawing of the graph while the simulation runs
 
         # End of the simulation
         heaters_on = self.body_1_heater_input.value() > 0 or self.body_2_heater_input.value() > 0
